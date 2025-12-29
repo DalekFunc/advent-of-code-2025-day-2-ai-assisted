@@ -94,36 +94,70 @@ def count_pattern_multiples(start: int, end: int) -> Tuple[int, Tuple[LevelCount
     return total, tuple(breakdown)
 
 
+def parse_inclusive_ranges(text: str) -> Tuple[Tuple[int, int], ...]:
+    """
+    Parse comma-separated inclusive ranges.
+
+    Accepted forms (with arbitrary surrounding whitespace/newlines):
+    - "11-22,95-115,998-1012"
+    - "11-22, 95-115," (trailing comma allowed)
+    - "42" (treated as 42-42)
+    """
+    raw = text.strip()
+    if not raw:
+        return ()
+
+    ranges: list[Tuple[int, int]] = []
+    for idx, token in enumerate(raw.split(","), start=1):
+        part = token.strip()
+        if not part:
+            # Allow empty segments (e.g. trailing comma, or ",,")
+            continue
+
+        if "-" in part:
+            left, right = part.split("-", 1)
+            left_s, right_s = left.strip(), right.strip()
+            if not left_s or not right_s:
+                raise ValueError(f"Invalid range segment at position {idx}: {part!r}")
+            a = int(left_s)
+            b = int(right_s)
+        else:
+            a = b = int(part)
+
+        if a > b:
+            a, b = b, a
+        ranges.append((a, b))
+
+    return tuple(ranges)
+
+
+def sum_pattern_multiples_for_ranges(ranges: Iterable[Tuple[int, int]]) -> int:
+    """Sum pattern-multiple counts across multiple inclusive ranges."""
+    total = 0
+    for start, end in ranges:
+        c, _ = count_pattern_multiples(start, end)
+        total += c
+    return total
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
-            "Count pattern multiples in an inclusive integer range. "
+            "Read a comma-separated list of inclusive ranges from a file and sum the pattern-multiple counts. "
             "Examples: 10..99 uses divisor 11; 1000..9999 uses divisor 101; 100000..999999 uses divisor 1001; etc."
         )
     )
-    p.add_argument("start", type=int, help="range start (inclusive)")
-    p.add_argument("end", type=int, help="range end (inclusive)")
-    p.add_argument(
-        "--breakdown",
-        action="store_true",
-        help="print per-level breakdown (divisor + digit window intersection)",
-    )
+    p.add_argument("path", help="path to text file containing comma-separated inclusive ranges")
     return p.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
-    total, breakdown = count_pattern_multiples(args.start, args.end)
+    with open(args.path, "r", encoding="utf-8") as f:
+        text = f.read()
+    ranges = parse_inclusive_ranges(text)
+    total = sum_pattern_multiples_for_ranges(ranges)
     print(total)
-    if args.breakdown:
-        for item in breakdown:
-            lvl = item.level
-            print(
-                f"m={lvl.m} divisor={lvl.divisor} "
-                f"window=[{lvl.window_start},{lvl.window_end}] "
-                f"intersect=[{item.intersection_start},{item.intersection_end}] "
-                f"count={item.count}"
-            )
     return 0
 
 
