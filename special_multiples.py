@@ -70,6 +70,23 @@ def count_multiples_in_inclusive_range(start: int, end: int, divisor: int) -> in
     return last_k - first_k + 1
 
 
+def sum_multiples_in_inclusive_range(start: int, end: int, divisor: int) -> int:
+    """Sum integers x in [start, end] such that x % divisor == 0."""
+    if divisor <= 0:
+        raise ValueError("divisor must be positive")
+    if start > end:
+        start, end = end, start
+
+    first_k = (start + divisor - 1) // divisor  # ceil(start/divisor)
+    last_k = end // divisor
+    if last_k < first_k:
+        return 0
+
+    n = last_k - first_k + 1
+    # Sum of integers k from first_k..last_k is (first_k + last_k) * n / 2
+    return divisor * (first_k + last_k) * n // 2
+
+
 def count_pattern_multiples(start: int, end: int) -> Tuple[int, Tuple[LevelCount, ...]]:
     """
     Count all pattern multiples within [start, end] (inclusive).
@@ -92,6 +109,21 @@ def count_pattern_multiples(start: int, end: int) -> Tuple[int, Tuple[LevelCount
         total += c
 
     return total, tuple(breakdown)
+
+
+def sum_pattern_multiple_values(start: int, end: int) -> int:
+    """Sum the values of all pattern multiples within [start, end] (inclusive)."""
+    if start > end:
+        start, end = end, start
+
+    total = 0
+    for level in iter_levels_up_to(end):
+        s = max(start, level.window_start)
+        e = min(end, level.window_end)
+        if s > e:
+            continue
+        total += sum_multiples_in_inclusive_range(s, e, level.divisor)
+    return total
 
 
 def parse_inclusive_ranges(text: str) -> Tuple[Tuple[int, int], ...]:
@@ -140,6 +172,14 @@ def sum_pattern_multiples_for_ranges(ranges: Iterable[Tuple[int, int]]) -> int:
     return total
 
 
+def sum_pattern_multiple_values_for_ranges(ranges: Iterable[Tuple[int, int]]) -> int:
+    """Sum the values of all pattern multiples across multiple inclusive ranges."""
+    total = 0
+    for start, end in ranges:
+        total += sum_pattern_multiple_values(start, end)
+    return total
+
+
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
@@ -156,8 +196,10 @@ def main(argv: list[str] | None = None) -> int:
     with open(args.path, "r", encoding="utf-8") as f:
         text = f.read()
     ranges = parse_inclusive_ranges(text)
-    total = sum_pattern_multiples_for_ranges(ranges)
-    print(total)
+    total_count = sum_pattern_multiples_for_ranges(ranges)
+    total_value_sum = sum_pattern_multiple_values_for_ranges(ranges)
+    print(total_count)
+    print(total_value_sum)
     return 0
 
 

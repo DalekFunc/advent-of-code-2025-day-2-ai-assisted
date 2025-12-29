@@ -15,3 +15,7 @@ Run:
 echo "11-22,95-115,998-1012," > ranges.txt
 python3 special_multiples.py ranges.txt
 ```
+
+Output:
+- Line 1: total count of special multiples across all ranges
+- Line 2: sum of the special-multiple values across all ranges
