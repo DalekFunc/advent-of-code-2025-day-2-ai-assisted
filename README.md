@@ -12,7 +12,10 @@ Counts numbers in an inclusive range \([start, end]\) that are multiples of:
 Run:
 
 ```bash
-python3 special_multiples.py 10 99 --breakdown
-python3 special_multiples.py 1000 9999 --breakdown
-python3 special_multiples.py 100000 999999 --breakdown
+echo "11-22,95-115,998-1012," > ranges.txt
+python3 special_multiples.py ranges.txt
 ```
+
+Output:
+- Line 1: total count of special multiples across all ranges
+- Line 2: sum of the special-multiple values across all ranges

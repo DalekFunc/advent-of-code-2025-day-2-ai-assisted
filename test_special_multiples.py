@@ -1,6 +1,12 @@
 import unittest
 
-from special_multiples import count_pattern_multiples
+from special_multiples import (
+    count_pattern_multiples,
+    parse_inclusive_ranges,
+    sum_pattern_multiple_values,
+    sum_pattern_multiple_values_for_ranges,
+    sum_pattern_multiples_for_ranges,
+)
 
 
 class TestSpecialMultiples(unittest.TestCase):
@@ -45,6 +51,28 @@ class TestSpecialMultiples(unittest.TestCase):
         total1, _ = count_pattern_multiples(99, 10)
         total2, _ = count_pattern_multiples(10, 99)
         self.assertEqual(total1, total2)
+
+    def test_parse_inclusive_ranges_basic(self) -> None:
+        self.assertEqual(parse_inclusive_ranges("11-22,95-115,998-1012"), ((11, 22), (95, 115), (998, 1012)))
+
+    def test_parse_inclusive_ranges_allows_trailing_comma_and_newlines(self) -> None:
+        text = "11-22,95-115,\n998-1012,\n\n"
+        self.assertEqual(parse_inclusive_ranges(text), ((11, 22), (95, 115), (998, 1012)))
+
+    def test_sum_pattern_multiples_for_ranges(self) -> None:
+        # Two disjoint windows: 10..99 contributes 9, 1000..9999 contributes 90.
+        ranges = ((10, 99), (1000, 9999))
+        self.assertEqual(sum_pattern_multiples_for_ranges(ranges), 9 + 90)
+
+    def test_sum_pattern_multiple_values_single_window(self) -> None:
+        # 11+22+...+99 = 11 * (1+2+...+9) = 11 * 45 = 495
+        self.assertEqual(sum_pattern_multiple_values(10, 99), 495)
+
+    def test_sum_pattern_multiple_values_for_ranges(self) -> None:
+        # 4-digit window uses divisor 101; multiples are 101*k for k=10..99.
+        sum_4_digit = 101 * (10 + 99) * 90 // 2  # 101 * sum_{k=10..99} k
+        ranges = ((10, 99), (1000, 9999))
+        self.assertEqual(sum_pattern_multiple_values_for_ranges(ranges), 495 + sum_4_digit)
 
 
 if __name__ == "__main__":
